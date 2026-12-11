@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PRIVORA — Storage Usage Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+      defer
+    ></script>
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <!-- Halaman Login Administrator -->
+    <main id="login-view" class="auth-wrapper hidden">
+      <section class="auth-card" aria-labelledby="login-title">
+        <div class="brand-badge">PRIVORA • Private Cloud Storage</div>
+        <h1 id="login-title">Login Administrator</h1>
+        <p class="subtitle">
+          Masuk untuk memantau Penggunaan Kuota Nextcloud secara read-only.
+        </p>
+
+        <div
+          id="login-error"
+          class="alert alert-danger hidden"
+          role="alert"
+        ></div>
+
+        <form id="login-form">
+          <div class="form-group">
+            <label for="username">Username Admin</label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <button type="submit" id="login-btn" class="btn btn-primary btn-full">
+            Masuk ke Dashboard
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Halaman Utama Dashboard -->
+    <div id="dashboard-view" class="app-shell hidden">
+      <header class="topbar">
+        <div>
+          <div class="brand-badge">PRIVORA • Private Cloud Storage</div>
+          <h1>Storage Usage Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <span id="last-updated" class="meta-text"
+            >Memuat waktu sinkronisasi...</span
+          >
+          <a
+            href="http://localhost:8080"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary"
+          >
+            Buka Nextcloud
+          </a>
+          <button id="refresh-btn" type="button" class="btn btn-primary">
+            Refresh Data
+          </button>
+          <button id="logout-btn" type="button" class="btn btn-danger-outline">
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="status-banner" class="alert hidden" role="status"></div>
+
+        <p class="scope-note">
+          Metrik menampilkan <strong>Penggunaan Kuota Nextcloud</strong> (kuota
+          logis akun melalui OCS API), bukan kapasitas fisik disk server.
+        </p>
+
+        <!-- KPI Cards -->
+        <section class="kpi-grid" aria-label="Ringkasan Kuota">
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Pengguna</span>
+            <strong id="kpi-users" class="kpi-value tabular">-</strong>
+            <span class="kpi-sub">Akun terdaftar di Nextcloud</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Kuota Terbatas</span>
+            <strong id="kpi-allocated" class="kpi-value tabular">-</strong>
+            <span class="kpi-sub">Alokasi akun non-unlimited</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Kuota Terpakai</span>
+            <strong id="kpi-used" class="kpi-value tabular">-</strong>
+            <span class="kpi-sub">Seluruh pengguna valid</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Penggunaan Kuota Nextcloud</span>
+            <strong id="kpi-percent" class="kpi-value tabular">-</strong>
+            <span class="kpi-sub">Rasio akun kuota terbatas</span>
+          </article>
+        </section>
+
+        <!-- Grafik Perbandingan -->
+        <section class="card chart-section" aria-labelledby="chart-title">
+          <div class="section-header">
+            <h2 id="chart-title">Perbandingan Penggunaan Kuota per Pengguna</h2>
+            <span id="chart-summary-text" class="meta-text"></span>
+          </div>
+          <div class="chart-container">
+            <canvas id="quotaChart"></canvas>
+          </div>
+        </section>
+
+        <!-- Tabel Pengguna -->
+        <section class="card table-section" aria-labelledby="table-title">
+          <div class="section-header">
+            <h2 id="table-title">Rincian Kuota Pengguna</h2>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Tipe Kuota</th>
+                  <th>Kuota</th>
+                  <th>Terpakai</th>
+                  <th>Sisa Kuota</th>
+                  <th>Persentase</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody">
+                <tr>
+                  <td colspan="7" class="empty-cell">
+                    Memuat data pengguna...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

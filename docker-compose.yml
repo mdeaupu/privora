@@ -1,0 +1,106 @@
+name: privora
+
+services:
+  # 1. Database Internal Nextcloud (Tidak diekspos ke port host)
+  privora-db:
+    image: mariadb:11.8
+    container_name: privora-db
+    restart: unless-stopped
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - cloud_net
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # 2. Server Utama Nextcloud (Akses browser di port 8080)
+  privora-nextcloud:
+    image: nextcloud:33-apache
+    container_name: privora-nextcloud
+    restart: unless-stopped
+    ports:
+      - "${NEXTCLOUD_PORT:-8080}:80"
+    depends_on:
+      privora-db:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: privora-db
+      MYSQL_DATABASE: ${MARIADB_DATABASE}
+      MYSQL_USER: ${MARIADB_USER}
+      MYSQL_PASSWORD: ${MARIADB_PASSWORD}
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD}
+      NEXTCLOUD_TRUSTED_DOMAINS: "localhost 127.0.0.1 privora-nextcloud"
+      OVERWRITEPROTOCOL: http
+    volumes:
+      - nextcloud_data:/var/www/html
+    networks:
+      - cloud_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/status.php"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # 3. Modul Monitoring Kuota FastAPI (Akses browser di port 8000)
+  privora-dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: privora-dashboard
+    restart: unless-stopped
+    ports:
+      - "${DASHBOARD_PORT:-8000}:8000"
+    env_file:
+      - .env
+    depends_on:
+      privora-nextcloud:
+        condition: service_healthy
+    networks:
+      - cloud_net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  db_data:
+  nextcloud_data:
+
+networks:
+  cloud_net:
+    driver: bridge
